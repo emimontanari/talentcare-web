@@ -14,16 +14,60 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && menu.getAttribute('aria-expanded')==='true'){menuState(false);menu.focus()}
 });
-function showService(hash){
-  const item = $$('.details details').find(el=>'#'+el.id===hash);
-  if(item) {
-    $$('.details details').forEach(d=>d.open=d===item);
-    return item;
-  }
+const lowMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const easeOut = 'cubic-bezier(.2,.8,.2,1)';
+const services = $$('.details details');
+const effects = new WeakMap();
+function openRow(row,open,instant=false) {
+  if(row.classList.contains('is-open')===open && !instant) return;
+  const inner=row.querySelector('.answer');
+  const previous=effects.get(row);
+  const initialHeight=row.open?inner.getBoundingClientRect().height:0;
+  const opacity=row.open?getComputedStyle(inner).opacity:0;
+  previous?.cancel();
+  row.classList.toggle('is-open',open);
+  row.querySelector('summary').setAttribute('aria-expanded',String(open));
+  inner.inert=!open;
+  if(instant||lowMotion.matches||!inner.animate){row.open=open;return}
+  row.open=true;
+  const height=inner.getBoundingClientRect().height;
+  const fx=inner.animate([
+    {height:initialHeight+'px',opacity,transform:open?'translateY(-5px)':'translateY(0)'},
+    {height:(open?height:0)+'px',opacity:open?1:0,transform:open?'translateY(0)':'translateY(-6px)'}
+  ],{duration:465,easing:easeOut});
+  effects.set(row,fx);
+  fx.onfinish=()=>{
+    if(effects.get(row)!==fx)return;
+    row.open=open;
+    effects.delete(row);
+    if(open && row.getBoundingClientRect().top<0 && row.getBoundingClientRect().bottom>0)
+      row.scrollIntoView({block:'start',behavior:'smooth'});
+  };
 }
-$$('.categories a').forEach(link=>link.addEventListener('click',()=>showService(link.hash)));
-window.addEventListener('hashchange',()=>showService(location.hash));
-if(location.hash)showService(location.hash);
+function chooseService(index,instant=false) {
+  services.forEach((row,i)=>openRow(row,i===index,instant));
+  if(index>=0)$$('.showcase').forEach((img,i)=>img.classList.toggle('current',i===index));
+  $('.service-art').classList.toggle('rest',index<0);
+}
+function indexFromHash(){return services.findIndex(row=>'#'+row.id===location.hash)}
+chooseService(Math.max(indexFromHash(),0),true);
+services.forEach((row,i)=>row.querySelector('summary').addEventListener('click',event=>{
+  event.preventDefault();
+  const next=row.classList.contains('is-open')?-1:i;
+  chooseService(next);
+  if(indexFromHash()!==-1) history.replaceState(null,'',next<0?'#servicios':'#'+row.id);
+}));
+$$('.categories a').forEach((link,i)=>link.addEventListener('click',event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(location.hash!==link.hash)history.pushState(null,'',link.hash);
+  chooseService(i,true);
+  const target=matchMedia('(max-width:740px)').matches?services[i]:$('.services');
+  target.scrollIntoView({block:'start'});
+  services[i].querySelector('summary').focus({preventScroll:true});
+}));
+window.addEventListener('hashchange',()=>{const i=indexFromHash();if(i>=0)chooseService(i,true)});
+
 const processSteps = [
   ['Conocemos tu negocio, cómo trabajás y qué necesitás resolver. Antes de sugerir herramientas, nos tomamos el tiempo de entender el problema.', '“Mis clientes me piden turnos por WhatsApp. Mientras estoy atendiendo, no puedo revisar la agenda ni responderles.”'],
   ['Revisamos el proceso con tu equipo, detectamos dónde se pierde tiempo y comparamos alternativas que puedan funcionar con lo que ya usás.', 'Revisamos cómo se asignan los horarios, qué pasa con las cancelaciones y si el calendario actual permite consultar la disponibilidad.'],
@@ -31,46 +75,121 @@ const processSteps = [
   ['Desarrollamos la herramienta por etapas. Te mostramos avances y probamos juntos que cada función resuelva lo que acordamos.', 'Probamos una reserva desde un celular, verificamos que se bloquee el horario y comprobamos que vuelva a quedar libre si alguien cancela.'],
   ['Acompañamos a tu equipo durante la puesta en marcha. El soporte posterior se organiza según el servicio que hayas contratado.', 'Cargamos los primeros horarios con el equipo y practicamos cómo mover o cancelar una reserva antes de abrir la agenda a los clientes.']
 ];
-const sectors = [
-  {title:'Agenda de turnos',icon:'app',rows:[['09:00','Higiene facial','Confirmado'],['10:30','Masajes','Disponible'],['12:00','Manicura','Confirmado']],text:'Una web con tratamientos y reservas online podría enviar recordatorios antes de cada turno y guardar el historial de cada cliente.'},
-  {title:'Inventario de la tienda',icon:'globe',rows:[['A01','Silla de roble','12 unidades'],['A02','Mesa baja','Por reponer'],['A03','Lámpara de pie','6 unidades']],text:'Una tienda online podría conectar el catálogo con el inventario, descontar el stock de cada venta y enviar el pedido al equipo de despacho.'},
-  {title:'Seguimiento de consultas',icon:'layers',rows:[['08:45','Consulta web','Recibida'],['10:15','Reunión inicial','Pendiente'],['11:30','Propuesta','Enviada']],text:'Un formulario en la web institucional podría registrar cada consulta en la ficha de un cliente y usar sus datos para preparar documentos y reportes.'},
-  {title:'Seguimiento de pedidos',icon:'flow',rows:[['#205','Depósito central','Despachado'],['#206','Sucursal centro','Preparando'],['#207','Punto de retiro','Entregado']],text:'Una plataforma de gestión podría conectar depósito y distribución, mostrar el estado de los pedidos y generar un reporte diario de entregas.'},
-  {title:'Reservas del salón',icon:'app',rows:[['20:00','Mesa para 2','Confirmada'],['20:30','Mesa para 4','Pendiente'],['21:00','Mesa para 6','Confirmada']],text:'Un sitio con menú y reservas online podría confirmar las mesas automáticamente y pasar los pedidos a cocina desde el salón.'}
-];
-function selection(selector,action){
-  const list=$$(selector+' button');
+// All slides share a grid cell, so a transition never moves the next section.
+const stepArea=$('.step-viewport');
+const firstStep=stepArea.querySelector('.step-body');
+processSteps.forEach(([action,example],i)=>{
+  const panel=i?firstStep.cloneNode(true):firstStep;
+  const button=$$('.step-list button')[i];
+  const title=button.lastChild.textContent.trim();
+  button.setAttribute('aria-label',button.querySelector('small').textContent+' '+title);
+  const heading=panel.querySelector('h3')||document.createElement('h3');
+  heading.textContent=title;
+  panel.querySelector('.step-copy').prepend(heading);
+  panel.querySelector('.step-copy p').textContent=action;
+  panel.querySelector('.step-example p').textContent=example;
+  if(!i)panel.querySelector("span").insertAdjacentHTML("afterbegin",'<svg aria-hidden="true"><use href="#message"/></svg>');
+  if(i)stepArea.append(panel);
+});
+function pickers(selector,start,onChange){
+  const parent=$(selector);
+  const buttons=[...parent.querySelectorAll('button')];
+  let current=-1;
   function pick(i){
-    list.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
-    action(i);
+    if(i<0||i>=buttons.length)return;
+    if(i===current && selector!=='.sector-list')return;
+    const prev=current;
+    current=i;
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+    parent.style.setProperty('--pos',i);
+    onChange(i,prev,buttons);
   }
-  list.forEach((button,i)=>{
+  buttons.forEach((button,i)=>{
     button.addEventListener('click',()=>pick(i));
     button.addEventListener('keydown',e=>{
       const move={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
-      if(!move)return;
+      if(!move && e.key!=='Home' && e.key!=='End')return;
       e.preventDefault();
-      const next=(i+move+list.length)%list.length;
-      pick(next); list[next].focus();
+      const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+move+buttons.length)%buttons.length;
+      pick(next);buttons[next].focus({preventScroll:true});
     })
   });
-  pick(0);
+  pick(start);
+  return offset=>pick(current+offset);
 }
-selection('.step-list',i=>{
-  $('.step-copy p').textContent=processSteps[i][0];
-  $('.step-example p').textContent=processSteps[i][1];
+function slide(items,i) {
+  items.forEach((el,j)=>{
+    el.inert=i!==j;
+    el.setAttribute('aria-hidden',String(i!==j));
+    el.classList.toggle('active',i===j);
+    el.classList.toggle('past',j<i);
+  });
+}
+const steps=$$('.step-body'),demos=$$('.example');
+const stepBy=pickers('.step-list',0,i=>slide(steps,i));
+const sectorBy=pickers('.sector-list',0,(i,prev)=>{
+  slide(demos,i);
+  if(prev>=0&&matchMedia('(max-width:740px)').matches){
+    const demo=$('.demo'),rect=demo.getBoundingClientRect();
+    if(rect.bottom>innerHeight-12)demo.scrollIntoView({block:'end'});
+  }
 });
-selection('.sector-list',i=>{
-  const sector=sectors[i];
-  $('.mock-head span').textContent=sector.title;
-  $('.mock-head use').setAttribute('href','#'+sector.icon);
-  $('.mock-content').replaceChildren(...sector.rows.map(row=>{
-    const line=document.createElement('div');line.className='mock-row';
-    for(const value of row){const field=document.createElement('span');field.textContent=value;line.append(field)}
-    return line;
-  }));
-  $('#usecase').textContent=sector.text;
+function swipe(el,select){
+  let x,y;
+  el.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||e.target.closest('button')){x=undefined;return}
+    x=e.touches[0].clientX;y=e.touches[0].clientY;
+  },{passive:true});
+  el.addEventListener('touchend',e=>{
+    if(x===undefined)return;
+    const t=e.changedTouches[0],dx=t.clientX-x,dy=t.clientY-y;
+    if(Math.abs(dx)>52&&Math.abs(dx)>Math.abs(dy)*1.8)select(dx<0?1:-1);
+    x=undefined;
+  },{passive:true});
+}
+swipe(stepArea,stepBy);
+swipe($('.demo'),sectorBy);
+function result(control,msg){
+  const notification=$(control).closest('.stage').querySelector('.receipt');
+  notification.querySelector('span').textContent=msg;
+  if(!lowMotion.matches && notification.animate && notification.closest('.active')){
+    notification.getAnimations().forEach(a=>a.cancel());
+    notification.animate([{transform:'translateY(5px) scale(.98)',opacity:.58},{transform:'none',opacity:1}],{duration:340,easing:easeOut});
+  }
+}
+let day=1,slot=1;
+const days=['lunes 12','martes 13','miércoles 14','jueves 15','viernes 16'];
+const times=[['10:00','13:00','15:30'],['09:00','11:30','16:00'],['10:30','12:15','17:00'],['08:00','10:00','14:00'],['11:00','13:00','18:00']];
+function schedule(){
+  $$('.hours button').forEach((b,i)=>b.textContent=times[day][i]);
+  result('.scheduler','Recordatorio para el '+days[day]+', '+times[day][slot]);
+}
+pickers('.dates',day,i=>{day=i;schedule()});
+pickers('.hours',slot,i=>{slot=i;schedule()});
+const countButtons=$$('.counter button');
+let amount=2;
+countButtons.forEach((button,i)=>button.addEventListener('click',()=>{
+  amount=Math.min(12,Math.max(1,amount+(i?1:-1)));
+  $('.counter output').textContent=amount;
+  countButtons[0].disabled=amount===1;
+  countButtons[1].disabled=amount===12;
+  $('.stock-line b').textContent=(12-amount)+' de 12';
+  $('.level div').style.transform='scaleX('+((12-amount)/12)+')';
+  result('.shop',amount===1?'1 unidad reservada en la tienda':amount+' unidades reservadas en la tienda');
+}));
+pickers('.mail-pick',0,i=>{
+  $('.mail-copy b').textContent=i?'Propuesta para revisar':'Consulta de Julia';
+  $('.mail-copy span').textContent=i?'Hola, Julia. El jueves tenemos un horario a las 16:30. ¿Te sirve para visitar el departamento?':'¿Podría visitar el departamento de dos ambientes el jueves por la tarde?';
+  result('.inbox',i?'Borrador listo para revisar':'Consulta vinculada a la propiedad');
 });
+pickers('.route',1,(i,prev,buttons)=>{
+  buttons.forEach((b,j)=>b.classList.toggle('done',j<=i));
+  $('.status-copy').textContent=['El pedido está listo para retirar.','El transporte salió del depósito.','La sucursal confirmó la recepción.'][i];
+  result('.transit',['Aviso de retiro para el transportista','La sucursal recibió el aviso de salida','Entrega incluida en el reporte diario'][i]);
+});
+pickers('.floor',1,i=>result('.dining','Mesa 0'+(i+1)+' reservada para '+((i+1)*2)+' personas'));
+// Keep the first paint still, and animate subsequent user choices.
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('interactive')));
 
 // Esta vista previa solo prepara borradores locales hasta que se definan los canales.
 const contact={wa:'',mail:''};
