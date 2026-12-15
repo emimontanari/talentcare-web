@@ -1,0 +1,9 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.openai/
+*.log
+__pycache__/
+*.py[cod]
+node_modules/
