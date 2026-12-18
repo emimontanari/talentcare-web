@@ -200,12 +200,12 @@ function destination(){
   forward.hidden=false;
   forward.textContent=channel==='wa'?'Abrir WhatsApp':'Abrir correo';
   const txt=encodeURIComponent(draft.value);
-  forward.href=channel==='wa'?'https://wa.me/'+contact.wa+'?text='+txt:'mailto:'+contact.mail+'?subject=Consulta%20para%20Talentcare&body='+txt;
+  forward.href=channel==='wa'?'https://wa.me/'+contact.wa+'?text='+txt:'mailto:'+contact.mail+'?subject=Consulta%20para%20IMPETU&body='+txt;
 }
 function prepare(type){
   channel=type;
   const name=$('#name').value.trim(), email=$('#email').value.trim(), idea=$('#idea').value.trim();
-  draft.value=['Hola, Talentcare.'+(name?' Soy '+name+'.':''),idea||'Me gustaría conversar sobre una necesidad de mi negocio.',email?'Mi correo es '+email+'.':''].filter(Boolean).join('\n\n');
+  draft.value=['Hola, IMPETU.'+(name?' Soy '+name+'.':''),idea||'Me gustaría conversar sobre una necesidad de mi negocio.',email?'Mi correo es '+email+'.':''].filter(Boolean).join('\n\n');
   const via=type==='wa'?'WhatsApp':'correo';
   $('#dialog-title').textContent='Consulta por '+via;
   $('#notice').textContent=contact[type]?'Revisá el mensaje antes de abrir tu aplicación de '+via+'.':'Vista de prueba. El canal de '+via+' todavía no está configurado. Podés editar y copiar tu mensaje. No se envió nada.';
