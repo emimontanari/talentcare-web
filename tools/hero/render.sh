@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-export MEDIA_DIR="$PWD/dist/media" EGL_PLATFORM=surfaceless
+export MEDIA_DIR="$PWD/public/media" EGL_PLATFORM=surfaceless
 RENDER_DIR=$(mktemp -d)
 export RENDER_DIR
 trap 'rm -rf -- "$RENDER_DIR"' EXIT
