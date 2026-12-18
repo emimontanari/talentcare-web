@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/home/Hero.astro';
+import ServiceShortcuts from '../components/home/ServiceShortcuts.astro';
+import About from '../components/home/About.astro';
+import Services from '../components/home/Services.astro';
+import Process from '../components/home/Process.astro';
+import Sectors from '../components/home/Sectors.astro';
+import Contact from '../components/home/Contact.astro';
+import ContactDialog from '../components/home/ContactDialog.astro';
+---
+<Base title="IMPETU — Soluciones tecnológicas para empresas" description="Conocemos cómo funciona tu negocio para desarrollar aplicaciones web, conectar plataformas y automatizar tareas.">
+<Fragment slot="head">
+<script src="../scripts/app.js"></script>
+<script src="../scripts/sculpture.js"></script>
+</Fragment>
+<Fragment slot="intro">
+<Hero/>
+<ServiceShortcuts/>
+</Fragment>
+<About/>
+<Services/>
+<Process/>
+<Sectors/>
+<Contact/>
+<ContactDialog slot="after-footer"/>
+</Base>

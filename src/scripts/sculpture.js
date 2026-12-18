@@ -320,7 +320,7 @@ const dimensions=[[.275,.077],[.38,.086],[.28,.08]];
                     frames.delete(farthest);
                 }
             };
-            item.src='media/spin/'+index+'.webp';
+            item.src='/media/spin/'+index+'.webp';
         }
         draw=()=>{
             const next=Math.max(-20,Math.min(20,Math.round((angle-.66)/.018)));

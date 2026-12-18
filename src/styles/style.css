@@ -1,6 +1,6 @@
-@font-face{font-family:Inter;src:url(media/inter-400Regular.woff) format('woff');font-weight:400;font-display:swap}
-@font-face{font-family:Inter;src:url(media/medium.woff) format('woff');font-weight:500 600;font-display:swap}
-@font-face{font-family:Inter;src:url(media/inter-700Bold.woff) format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:Inter;src:url(/media/inter-400Regular.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(/media/medium.woff) format('woff');font-weight:500 600;font-display:swap}
+@font-face{font-family:Inter;src:url(/media/inter-700Bold.woff) format('woff');font-weight:700;font-display:swap}
 :root{--ink:#101216;--blue:#174ffc;--line:#dcdfe6;--text:#525863;--paper:#f8f9fb;--wrap:min(87.6vw,1460px);--pad:clamp(5rem,9.2vw,10rem)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
