@@ -8,7 +8,7 @@ trap 'rm -rf -- "$RENDER_DIR"' EXIT
 python3 tools/fonts/medium.py
 subset=(--unicodes="U+0000-00FF,U+0100-017F,U+2000-206F,U+20AC,U+2122" --flavor=woff --layout-features='*')
 for weight in 400Regular 700Bold; do
-  pyftsubset "$INTER_DIR/Inter_$weight.ttf" "${subset[@]}" --output-file="dist/media/inter-$weight.woff"
+  pyftsubset "$INTER_DIR/Inter_$weight.ttf" "${subset[@]}" --output-file="public/media/inter-$weight.woff"
 done
-pyftsubset "$RENDER_DIR/medium.ttf" "${subset[@]}" --no-hinting --output-file=dist/media/medium.woff
-cp "$INTER_DIR/OFL.txt" dist/media/inter-license.txt
+pyftsubset "$RENDER_DIR/medium.ttf" "${subset[@]}" --no-hinting --output-file=public/media/medium.woff
+cp "$INTER_DIR/OFL.txt" public/media/inter-license.txt
